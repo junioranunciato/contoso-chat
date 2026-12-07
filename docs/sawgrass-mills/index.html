@@ -49,6 +49,13 @@ aside{background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;pad
 .pin.done{opacity:.45}
 .me{width:18px;height:18px;border-radius:50%;background:#2b7cff;border:3px solid #fff;box-shadow:0 0 0 6px #2b7cff44}
 .car{font-size:12px;font-weight:800;background:#111;color:#fff;border-radius:8px;padding:4px 6px;white-space:nowrap;border:2px solid #fff}
+.lm{display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006;color:#fff;font:800 12px "Schibsted Grotesk",sans-serif}
+.lm.info{width:30px;height:30px;border-radius:50%;background:#111;font-size:16px;font-family:Georgia,serif}
+.lm.wc{width:28px;height:24px;border-radius:7px;background:#0f7c8c}
+.useful{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:grid;gap:8px}
+.useful .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:#0f7c8c}
 .edit-banner{display:none;background:var(--org);color:#fff;padding:8px 14px;font-size:14px;font-weight:700}
 body.editing .edit-banner{display:block}
 @media(max-width:820px){
@@ -76,6 +83,11 @@ body.editing .edit-banner{display:block}
    <button id="near" type="button">Loja mais próxima</button>
    <button id="manual" type="button">Marcar onde estou</button>
    <button id="edit" type="button">Ajustar alfinetes</button>
+  </div>
+  <div class="useful">
+   <div class="row"><div><b>ⓘ Simon Guest Services</b><div class="note">Troca do voucher pelo livro de cupons (Savings Passport). Em frente à Burlington; leve documento com foto.</div></div><a class="btn go" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=Simon%20Guest%20Services%20Sawgrass%20Mills" target="_blank" rel="noopener">Rota</a></div>
+   <label class="toggle"><input type="checkbox" id="wcToggle"> Mostrar banheiros (WC)</label>
+   <div class="note">Posições de banheiros estimadas: costumam ficar nas praças de alimentação e perto das entradas. Confira as placas.</div>
   </div>
   <div id="list"></div>
   <div class="warn">
@@ -154,6 +166,24 @@ STORES.forEach(st=>{
  m.on('dragend',()=>{const ll=m.getLatLng();pos[st.id]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];LS.set('pos',pos);render()});
  markers[st.id]=m;
 });
+const LANDMARKS=[
+ {id:'guest',t:'info',name:'Simon Guest Services',note:'Troca do voucher • livro de cupons. Em frente à Burlington.',p:[26.1557,-80.3226]},
+ {id:'wc1',t:'wc',name:'Banheiros • praça de alimentação',p:[26.1532,-80.3211]},
+ {id:'wc2',t:'wc',name:'Banheiros • East Dining Pavilion',p:[26.1545,-80.3170]},
+ {id:'wc3',t:'wc',name:'Banheiros • perto da Burlington',p:[26.1562,-80.3228]},
+ {id:'wc4',t:'wc',name:'Banheiros • corredor central',p:[26.1520,-80.3195]},
+ {id:'wc5',t:'wc',name:'Banheiros • The Oasis',p:[26.1506,-80.3152]}
+];
+const wcLayer=L.layerGroup();
+LANDMARKS.forEach(l=>{
+ const m=L.marker(pos[l.id]||l.p,{draggable:false,title:l.name,zIndexOffset:l.t==='info'?500:0,icon:L.divIcon({className:'',iconSize:l.t==='info'?[30,30]:[28,24],iconAnchor:l.t==='info'?[15,15]:[14,12],html:l.t==='info'?'<div class="lm info">i</div>':'<div class="lm wc">WC</div>'})});
+ m.bindPopup(()=>`<b>${esc(l.name)}</b>${l.note?'<br>'+esc(l.note):''}<br>${me?fmt(dist(me,[m.getLatLng().lat,m.getLatLng().lng]))+' de você<br>':''}<i>Posição estimada</i>`);
+ m.on('dragend',()=>{const ll=m.getLatLng();pos[l.id]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];LS.set('pos',pos)});
+ if(l.t==='wc')wcLayer.addLayer(m);else m.addTo(map);
+ markers[l.id]=m;
+});
+const wcOn=LS.get('wc',true);$('wcToggle').checked=wcOn;if(wcOn)wcLayer.addTo(map);
+$('wcToggle').addEventListener('change',e=>{if(e.target.checked)wcLayer.addTo(map);else map.removeLayer(wcLayer);LS.set('wc',e.target.checked)});
 const line=L.polyline([],{color:'#f26b1d',weight:4,dashArray:'6 8'}).addTo(map);
 let meM=null,acc=null,carM=null;
 function drawCar(){if(carM){map.removeLayer(carM);carM=null}if(car){carM=L.marker(car,{icon:L.divIcon({className:'',iconSize:[90,26],iconAnchor:[45,13],html:'<div class="car">🚗 Meu carro</div>'})}).addTo(map)}}
@@ -228,7 +258,7 @@ $('edit').addEventListener('click',()=>{
  $('edit').textContent=editing?'Concluir ajuste':'Ajustar alfinetes';
  Object.values(markers).forEach(m=>editing?m.dragging.enable():m.dragging.disable());
 });
-$('reset').addEventListener('click',()=>{pos={};LS.set('pos',pos);STORES.forEach(st=>markers[st.id].setLatLng(st.p));render()});
+$('reset').addEventListener('click',()=>{pos={};LS.set('pos',pos);STORES.forEach(st=>markers[st.id].setLatLng(st.p));LANDMARKS.forEach(l=>markers[l.id].setLatLng(l.p));render()});
 render();
 }
 </script>
