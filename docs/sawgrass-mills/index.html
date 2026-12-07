@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: prático, de bolso, para usar andando no shopping
-   IDEA: o folheto de roteiro virou um mapa vivo com GPS
-   PICTURE: o mapa em tela cheia, com alfinetes numerados nas cores do roteiro
+   IDEA: o folheto de roteiro virou um mapa vivo com GPS e bússola
+   PICTURE: mapa de ruas em tela cheia, alfinetes numerados nas cores do roteiro, ponto azul com cone de direção
    COLOUR and TYPE: azul-marinho do folheto, laranja de destaque, cores por etapa; Schibsted Grotesk
-   LAYOUT: barra superior fina, mapa, painel inferior com etapas e lojas */
+   LAYOUT: barra superior fina, mapa, painel com ferramentas, pontos úteis e etapas */
 :root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0c1426);--card:light-dark(#fff,#15203a);--ink:light-dark(#0d1b3d,#e9eefb);--mute:light-dark(#5a6683,#9aa7c4);--navy:#0d2a5c;--org:#f26b1d;--line:light-dark(#dfe4ef,#26324f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,14 +24,21 @@ header .sp{flex:1}
 button,.btn{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 14px;border-radius:12px;border:0;cursor:pointer;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 button:focus-visible,.btn:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 .pri{background:var(--org);color:#fff}
-.on{background:#1f9d55;color:#fff}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
-#map{min-height:0;height:100%}
+.active{background:#1f9d55!important;color:#fff!important}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0}
+#mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0}
+.fab{position:absolute;right:10px;bottom:24px;z-index:500;display:grid;gap:8px}
+.fab button{box-shadow:0 2px 8px #0005;border:1px solid var(--line)}
 aside{background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;padding:12px}
 .status{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
 .status b{font-size:16px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tools button{border:1px solid var(--line)}
+.box{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:grid;gap:6px;font-size:14px}
+.box h2{font-size:15px;margin:0}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:700;min-height:40px;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:#0f7c8c}
 .step{margin:14px 0 6px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
 .dot{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
 .store{background:var(--card);border-radius:12px;padding:8px 10px;margin:6px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border:2px solid transparent}
@@ -39,6 +46,7 @@ aside{background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;pad
 .store.done .nm{text-decoration:line-through;color:var(--mute)}
 .store input{width:22px;height:22px;accent-color:#1f9d55}
 .nm{font-weight:700;cursor:pointer}
+.unit{font-size:12px;font-weight:700;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
 .dist{font-size:13px;font-weight:700;color:var(--org);white-space:nowrap}
 .go{font-size:13px;min-height:36px;padding:0 10px;background:var(--navy);color:#fff}
@@ -46,28 +54,25 @@ aside{background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;pad
 .warn a{color:var(--org)}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006}
 .pin span{transform:rotate(45deg);color:#fff;font:800 13px "Schibsted Grotesk",sans-serif}
-.pin.done{opacity:.45}
-.mewrap{position:relative;width:60px;height:60px;display:grid;place-items:center}
-.cone{position:absolute;inset:0;display:none;transition:transform .15s linear}
-.cone.show{display:block}
-.cone::before{content:"";position:absolute;left:50%;top:0;margin-left:-14px;border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:30px solid #2b7cffaa}
+.pin.done{opacity:.4}
+.lm{display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006;color:#fff;font:800 12px "Schibsted Grotesk",sans-serif}
+.lm.info{width:30px;height:30px;border-radius:50%;background:#111;font:700 17px Georgia,serif}
+.lm.wc{width:28px;height:24px;border-radius:7px;background:#0f7c8c}
+.ent{font:800 11px "Schibsted Grotesk",sans-serif;background:#0d2a5c;color:#fff;border-radius:8px;padding:3px 6px;white-space:nowrap;border:2px solid #fff;box-shadow:0 1px 4px #0005}
+.mewrap{position:relative;width:90px;height:90px;display:grid;place-items:center;pointer-events:none}
+.cone{position:absolute;inset:0;opacity:0;transition:transform .15s linear,opacity .2s}
+.cone.show{opacity:1}
+.cone svg{width:100%;height:100%}
+.me{width:22px;height:22px;border-radius:50%;background:#2b7cff;border:3px solid #fff;box-shadow:0 0 0 7px #2b7cff40,0 1px 4px #0006;position:relative}
+.car{font-size:12px;font-weight:800;background:#111;color:#fff;border-radius:8px;padding:4px 6px;white-space:nowrap;border:2px solid #fff}
 .dirbox{display:flex;align-items:center;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-.arrow{width:54px;height:54px;flex:none;border-radius:50%;background:var(--org);display:grid;place-items:center;transition:transform .15s linear}
+.arrow{width:56px;height:56px;flex:none;border-radius:50%;background:var(--org);display:grid;place-items:center;transition:transform .15s linear}
 .arrow svg{width:30px;height:30px}
 .dirtxt{font-size:19px;font-weight:800;line-height:1.15}
-.me{width:18px;height:18px;border-radius:50%;background:#2b7cff;border:3px solid #fff;box-shadow:0 0 0 6px #2b7cff44}
-.car{font-size:12px;font-weight:800;background:#111;color:#fff;border-radius:8px;padding:4px 6px;white-space:nowrap;border:2px solid #fff}
-.lm{display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006;color:#fff;font:800 12px "Schibsted Grotesk",sans-serif}
-.lm.info{width:30px;height:30px;border-radius:50%;background:#111;font-size:16px;font-family:Georgia,serif}
-.lm.wc{width:28px;height:24px;border-radius:7px;background:#0f7c8c}
-.useful{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:grid;gap:8px}
-.useful .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.toggle{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px;cursor:pointer}
-.toggle input{width:22px;height:22px;accent-color:#0f7c8c}
-.edit-banner{display:none;background:var(--org);color:#fff;padding:8px 14px;font-size:14px;font-weight:700}
-body.editing .edit-banner{display:block}
+.banner{display:none;background:var(--org);color:#fff;padding:8px 14px;font-size:14px;font-weight:700}
+body.editing .banner{display:block}
 @media(max-width:820px){
- main{grid-template-columns:1fr;grid-template-rows:minmax(0,55%) minmax(0,45%)}
+ main{grid-template-columns:1fr;grid-template-rows:minmax(0,58%) minmax(0,42%)}
  aside{border-left:0;border-top:1px solid var(--line)}
  header h1{font-size:17px}
 }
@@ -80,236 +85,187 @@ body.editing .edit-banner{display:block}
  <span class="sp"></span>
  <button id="gps" class="pri" type="button">📍 Ligar GPS</button>
 </header>
-<div class="edit-banner">Modo de ajuste: arraste os alfinetes para a posição real das lojas. Toque em “Concluir ajuste” ao terminar.</div>
+<div class="banner">Modo de ajuste: arraste os alfinetes para a posição real. Toque em “Concluir ajuste” ao terminar.</div>
 <main>
- <div id="map" role="application" aria-label="Mapa do Sawgrass Mills"></div>
+ <div id="mapwrap">
+  <div id="map" role="application" aria-label="Mapa do Sawgrass Mills"></div>
+  <div class="fab">
+   <button id="follow" type="button" title="Seguir minha posição">◎ Seguir</button>
+   <button id="compass" type="button" title="Ativar bússola">🧭 Bússola</button>
+  </div>
+ </div>
  <aside>
-  <div class="status" id="status"><b>GPS desligado.</b><br>Toque em “Ligar GPS” para ver onde você está e a distância até cada loja.</div>
+  <div class="status" id="status"><b>Ligando o GPS…</b><br>Se o celular perguntar, toque em Permitir.</div>
   <div class="tools">
-   <button id="center" type="button">Centralizar em mim</button>
-   <button id="park" type="button">Salvar onde estacionei</button>
    <button id="near" type="button">Loja mais próxima</button>
+   <button id="park" type="button">Salvar onde estacionei</button>
    <button id="manual" type="button">Marcar onde estou</button>
    <button id="edit" type="button">Ajustar alfinetes</button>
   </div>
-  <div class="useful">
-   <div class="row"><div><b>ⓘ Simon Guest Services</b><div class="note">Troca do voucher pelo livro de cupons (Savings Passport). Em frente à Burlington; leve documento com foto.</div></div><a class="btn go" href="https://www.google.com/maps/dir/?api=1&amp;travelmode=walking&amp;destination=Simon%20Guest%20Services%20Sawgrass%20Mills" target="_blank" rel="noopener">Rota</a></div>
+  <div class="box">
+   <h2>Pontos úteis</h2>
    <label class="toggle"><input type="checkbox" id="wcToggle"> Mostrar banheiros (WC)</label>
-   <div class="note">Posições de banheiros estimadas: costumam ficar nas praças de alimentação e perto das entradas. Confira as placas.</div>
+   <label class="toggle"><input type="checkbox" id="entToggle"> Mostrar entradas</label>
+   <div class="note">ⓘ Guest Services: CS-1 perto da Entrada 3 (ao lado da Burlington) e CS-2 perto da Entrada 2. Troca do voucher pelo livro de cupons; leve documento com foto.</div>
   </div>
   <div id="list"></div>
   <div class="warn">
-   <b>Atenção:</b> os alfinetes começam em <b>posições estimadas</b>, não na posição oficial. Use “Rota” (Google Maps) para chegar à loja real, ou arraste o alfinete quando passar por ela; o ajuste fica salvo neste aparelho. Dentro do shopping o GPS pode errar dezenas de metros.<br><br>
-   Mapa oficial: <a href="https://www.simon.com/mall/sawgrass-mills/map" target="_blank" rel="noopener">simon.com/mall/sawgrass-mills/map</a><br>
-   <button id="reset" type="button" style="margin-top:8px">Restaurar posições estimadas</button>
+   <b>Como as posições foram feitas:</b> cada loja foi tirada do mapa do shopping que você mandou e encaixada no mapa de ruas usando 4 pontos conhecidos (Nordstrom Rack, Super Target, Regal e Colonnade). A margem de erro é de cerca de 20–40 m. O mapa do shopping é antigo, então algumas lojas podem ter mudado. Lojas “fora do mapa” não aparecem nele: use “Rota”. Se um alfinete não bater, arraste com “Ajustar alfinetes”.<br><br>
+   Mapa oficial atualizado: <a href="https://www.simon.com/mall/sawgrass-mills/map" target="_blank" rel="noopener">simon.com/mall/sawgrass-mills/map</a><br>
+   <button id="reset" type="button" style="margin-top:8px">Restaurar posições</button>
   </div>
  </aside>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const STEPS=[
- {n:'1',t:'Nordstrom Rack',c:'#2e8b3d',note:'Procurar Hoka e On. Estoque e tamanhos não garantidos.'},
- {n:'2',t:'Esporte',c:'#2e8b3d',note:'Mizuno: loja própria não confirmada; consultar multimarcas.'},
- {n:'3',t:'Casual',c:'#1d5fbf'},
- {n:'🍔',t:'Pausa para almoço',c:'#e08a12',note:'Escolha a praça de alimentação que estiver no caminho.'},
- {n:'4',t:'Para as meninas • 4 e 6 anos',c:'#d9433a'},
- {n:'5',t:'Roupas',c:'#1d4a9c'},
- {n:'6',t:'Extras — só se houver interesse',c:'#d4a017'},
- {n:'0',t:'Ponto zero • Malas',c:'#6b2fa3',note:'Comece comprando a mala para carregar as compras. Samsonite e Ross não foram confirmadas no diretório atual: confira antes de ir.'},
- {n:'D',t:'Lojas de departamento',c:'#0f7c8c',note:'Ross, Marshalls, T.J. Maxx e Burlington costumam ter seção de malas. Confira as unidades no diretório.'}
-];
-const ORDER=[7,8,0,1,2,3,4,5,6];
-// Posições ESTIMADAS (não oficiais). Ajustáveis no modo "Ajustar alfinetes".
-const STORES=[
- {id:'samsonite',s:7,name:'Samsonite (ponto zero)',q:'Samsonite Sawgrass Mills',p:[26.1508,-80.3164]},
- {id:'ross',s:7,name:'Ross Dress for Less (verificar malas)',q:'Ross Dress for Less near Sawgrass Mills Sunrise FL',p:[26.1495,-80.3172]},
- {id:'saks',s:8,name:'Saks OFF 5TH',q:'Saks OFF 5TH Sawgrass Mills',p:[26.1532,-80.3190]},
- {id:'bloom',s:8,name:"Bloomingdale's The Outlet",q:"Bloomingdale's The Outlet Sawgrass Mills",p:[26.1548,-80.3232]},
- {id:'marshalls',s:8,name:'Marshalls',q:'Marshalls Sawgrass Mills',p:[26.1558,-80.3185]},
- {id:'tjmaxx',s:8,name:'T.J. Maxx',q:'TJ Maxx Sawgrass Mills',p:[26.1538,-80.3247]},
- {id:'burl',s:8,name:'Burlington',q:'Burlington Sawgrass Mills',p:[26.1560,-80.3222]},
- {id:'primark',s:8,name:'Primark',q:'Primark Sawgrass Mills',p:[26.1528,-80.3230]},
- {id:'target',s:8,name:'Target',q:'Target Sawgrass Mills Sunrise',p:[26.1566,-80.3205]},
- {id:'rack',s:0,name:'Nordstrom Rack',q:'Nordstrom Rack Sawgrass Mills',p:[26.1503,-80.3157]},
- {id:'adidas',s:1,name:'Adidas',q:'adidas Outlet Store Sawgrass Mills',p:[26.1511,-80.3172]},
- {id:'nb',s:1,name:'New Balance',q:'New Balance Factory Store Sawgrass Mills',p:[26.1516,-80.3180]},
- {id:'ua',s:1,name:'Under Armour',q:'Under Armour Factory House Sawgrass Mills',p:[26.1520,-80.3188]},
- {id:'asics',s:1,name:'ASICS (opcional)',q:'ASICS Outlet Sawgrass Mills',p:[26.1513,-80.3165]},
- {id:'vans',s:2,name:'Vans',q:'Vans Sawgrass Mills',p:[26.1524,-80.3197]},
- {id:'hurley',s:2,name:'Hurley',q:'Hurley Sawgrass Mills',p:[26.1527,-80.3205]},
- {id:'polo',s:2,name:'Polo Ralph Lauren',q:'Polo Ralph Lauren Factory Store Sawgrass Mills',p:[26.1499,-80.3150]},
- {id:'food',s:3,name:'Praça de alimentação',q:'Food court Sawgrass Mills',p:[26.1530,-80.3214]},
- {id:'carters',s:4,name:"Carter's • OshKosh B'gosh",q:"Carter's Sawgrass Mills",p:[26.1533,-80.3222]},
- {id:'tcp',s:4,name:"The Children's Place",q:"The Children's Place Outlet Sawgrass Mills",p:[26.1537,-80.3229]},
- {id:'afkids',s:4,name:'Abercrombie Kids',q:'Abercrombie Kids Sawgrass Mills',p:[26.1540,-80.3236]},
- {id:'ae',s:5,name:'American Eagle',q:'American Eagle Outlet Sawgrass Mills',p:[26.1544,-80.3227]},
- {id:'levis',s:5,name:"Levi's",q:"Levi's Outlet Store Sawgrass Mills",p:[26.1547,-80.3219]},
- {id:'ck',s:5,name:'Calvin Klein',q:'Calvin Klein Sawgrass Mills',p:[26.1550,-80.3211]},
- {id:'tommy',s:5,name:'Tommy Hilfiger',q:'Tommy Hilfiger Sawgrass Mills',p:[26.1553,-80.3203]},
- {id:'banana',s:5,name:'Banana Republic',q:'Banana Republic Factory Store Sawgrass Mills',p:[26.1556,-80.3195]},
- {id:'af',s:5,name:'Abercrombie & Fitch (confirmar)',q:'Abercrombie & Fitch Sawgrass Mills',p:[26.1542,-80.3242]},
- {id:'coach',s:6,name:'Coach',q:'Coach Outlet Sawgrass Mills',p:[26.1519,-80.3160]},
- {id:'mk',s:6,name:'Michael Kors',q:'Michael Kors Outlet Sawgrass Mills',p:[26.1523,-80.3167]},
- {id:'ks',s:6,name:'Kate Spade',q:'Kate Spade Outlet Sawgrass Mills',p:[26.1526,-80.3174]},
- {id:'colon',s:6,name:'The Colonnade (opcional)',q:'The Colonnade Outlets at Sawgrass Mills',p:[26.1562,-80.3168]}
-];
-const LS={get(k,d){try{const v=localStorage.getItem('sgm_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sgm_'+k,JSON.stringify(v))}catch(e){}}};
-let manual=false;
-let pos=LS.get('pos',{}),done=LS.get('done',{}),car=LS.get('car',null),sel=null,me=null,watch=null,editing=false;
+const DATA={"STEPS":[{"n":"0","t":"Ponto zero • Malas","c":"#6b2fa3","note":"Duas Samsonite no mapa: a Company Store (#665) e a Travel Expo (#1525). Compare o mesmo modelo nas duas."},{"n":"D","t":"Lojas de departamento","c":"#0f7c8c","note":"Marshalls, T.J. Maxx e Burlington costumam ter seção de malas."},{"n":"1","t":"Nordstrom Rack","c":"#2e8b3d","note":"Procurar Hoka e On. Estoque e tamanhos não garantidos."},{"n":"2","t":"Esporte","c":"#2e8b3d","note":"Mizuno: loja própria não confirmada; consultar multimarcas."},{"n":"3","t":"Casual","c":"#1d5fbf"},{"n":"🍔","t":"Pausa para almoço","c":"#e08a12","note":"Duas praças: Market (oeste, Entrada 1) e Garden (leste, Entrada 3/4)."},{"n":"4","t":"Para as meninas • 4 e 6 anos","c":"#d9433a"},{"n":"5","t":"Roupas","c":"#1d4a9c"},{"n":"6","t":"Extras — só se houver interesse","c":"#d4a017"},{"n":"R","t":"Ross e lojas grandes fora do prédio","c":"#c2185b","note":"A Ross não aparece no mapa do shopping: fica fora do prédio. Boas para comparar preço de malas e roupas avulsas. Vá de carro e use “Rota”. Endereços de listagens online: confirme antes."}],"STORES":[{"id":"sam1525","s":0,"name":"Samsonite Travel Expo","u":"1525","q":"Samsonite Travel Expo Sawgrass Mills","p":[26.152684,-80.321428]},{"id":"sam665","s":0,"name":"Samsonite Company Store","u":"665","q":"Samsonite Sawgrass Mills","p":[26.151073,-80.320093]},{"id":"bagn","s":0,"name":"Bag'n Baggage","u":"651","q":"Bag'n Baggage Sawgrass Mills","p":[26.151577,-80.319927]},{"id":"lugex","s":0,"name":"Luggage Express","u":"913","q":"Luggage Express Sawgrass Mills","p":[26.154077,-80.318225]},{"id":"disclug","s":0,"name":"Discount Luggage Outlet","u":"127","q":"Discount Luggage Outlet Sawgrass Mills","p":[26.149142,-80.32509]},{"id":"kipling","s":0,"name":"Kipling","u":"1425","q":"Kipling Sawgrass Mills","p":[26.153884,-80.322209]},{"id":"tumi","s":0,"name":"Tumi (premium)","u":"2950","q":"Tumi Outlet Sawgrass Mills","p":[26.148787,-80.320498]},{"id":"saks","s":1,"name":"Saks OFF 5TH","u":"441","q":"Saks OFF 5TH Sawgrass Mills","p":[26.150244,-80.32231]},{"id":"bloom","s":1,"name":"Bloomingdale's The Outlet","u":"","q":"Bloomingdale's The Outlet Sawgrass Mills","p":[26.149992,-80.322931]},{"id":"marsh","s":1,"name":"Marshalls","u":"","q":"Marshalls Sawgrass Mills","p":[26.149103,-80.325807]},{"id":"tjx","s":1,"name":"T.J. Maxx","u":"615","q":"TJ Maxx Sawgrass Mills","p":[26.151573,-80.320712]},{"id":"burl","s":1,"name":"Burlington","u":"","q":"Burlington Sawgrass Mills","p":[26.153322,-80.320375]},{"id":"jcp","s":1,"name":"JCPenney Outlet","u":"","q":"JCPenney Sawgrass Mills","p":[26.152692,-80.317419]},{"id":"offb","s":1,"name":"Off Broadway Shoes","u":"","q":"Off Broadway Shoe Warehouse Sawgrass Mills","p":[26.153629,-80.321396]},{"id":"bealls","s":1,"name":"Beall's Outlet","u":"","q":"Bealls Outlet Sawgrass Mills","p":[26.153095,-80.31815]},{"id":"target","s":1,"name":"Super Target","u":"","q":"Target Sawgrass Mills Sunrise","p":[26.154384,-80.319265]},{"id":"lastcall","s":1,"name":"Last Call Neiman Marcus (provavelmente fechada)","u":"","q":"Neiman Marcus Last Call Sawgrass Mills","p":[26.148468,-80.324431]},{"id":"rack","s":2,"name":"Nordstrom Rack","u":"The Oasis","q":"Nordstrom Rack Sawgrass Mills","p":[26.154034,-80.321372]},{"id":"adidas","s":3,"name":"Adidas","u":"737","q":"adidas Outlet Store Sawgrass Mills","p":[26.152532,-80.319507]},{"id":"nike","s":3,"name":"Nike Factory Store","u":"1005","q":"Nike Factory Store Sawgrass Mills","p":[26.151976,-80.321532]},{"id":"puma","s":3,"name":"Puma","u":"881","q":"Puma Outlet Sawgrass Mills","p":[26.152792,-80.319203]},{"id":"reebok","s":3,"name":"Reebok","u":"1517","q":"Reebok Outlet Sawgrass Mills","p":[26.153001,-80.32162]},{"id":"nb","s":3,"name":"New Balance","u":"","q":"New Balance Factory Store Sawgrass Mills","p":null},{"id":"ua","s":3,"name":"Under Armour","u":"","q":"Under Armour Factory House Sawgrass Mills","p":null},{"id":"asics","s":3,"name":"ASICS (opcional)","u":"","q":"ASICS Outlet Sawgrass Mills","p":null},{"id":"vans","s":4,"name":"Vans","u":"953","q":"Vans Sawgrass Mills","p":[26.153647,-80.318324]},{"id":"hurley","s":4,"name":"Hurley","u":"663","q":"Hurley Sawgrass Mills","p":[26.151153,-80.320053]},{"id":"polo","s":4,"name":"Polo Ralph Lauren Factory","u":"The Oasis","q":"Polo Ralph Lauren Factory Store Sawgrass Mills","p":[26.153298,-80.321192]},{"id":"rl","s":4,"name":"Ralph Lauren (Colonnade)","u":"2700","q":"Ralph Lauren Colonnade Outlets Sawgrass","p":[26.149044,-80.320998]},{"id":"fcm","s":5,"name":"Market Food Court","u":"","q":"Market Food Court Sawgrass Mills","p":[26.149449,-80.324716]},{"id":"fcg","s":5,"name":"Garden Food Court","u":"","q":"Garden Food Court Sawgrass Mills","p":[26.152971,-80.318579]},{"id":"carters","s":6,"name":"Carter's","u":"815","q":"Carter's Sawgrass Mills","p":[26.153227,-80.31929]},{"id":"osh","s":6,"name":"OshKosh B'gosh","u":"875","q":"OshKosh Sawgrass Mills","p":[26.152988,-80.318929]},{"id":"tcp","s":6,"name":"The Children's Place","u":"823","q":"The Children's Place Outlet Sawgrass Mills","p":[26.153409,-80.318885]},{"id":"rlkids","s":6,"name":"Polo Ralph Lauren Children","u":"2670","q":"Polo Ralph Lauren Childrens Factory Store Sawgrass","p":[26.149178,-80.321295]},{"id":"afkids","s":6,"name":"Abercrombie Kids","u":"","q":"Abercrombie Kids Sawgrass Mills","p":null},{"id":"ae","s":7,"name":"American Eagle","u":"661","q":"American Eagle Outlet Sawgrass Mills","p":[26.151255,-80.319989]},{"id":"levis","s":7,"name":"Levi's","u":"1211","q":"Levi's Outlet Store Sawgrass Mills","p":[26.154245,-80.322012]},{"id":"ck","s":7,"name":"Calvin Klein","u":"401","q":"Calvin Klein Sawgrass Mills","p":[26.150816,-80.323175]},{"id":"ck2","s":7,"name":"Calvin Klein Company Store","u":"1521","q":"Calvin Klein Company Store Sawgrass Mills","p":[26.152804,-80.321573]},{"id":"tommy","s":7,"name":"Tommy Hilfiger","u":"1001","q":"Tommy Hilfiger Sawgrass Mills","p":[26.152161,-80.321185]},{"id":"banana","s":7,"name":"Banana Republic","u":"453","q":"Banana Republic Factory Store Sawgrass Mills","p":[26.150365,-80.322846]},{"id":"af","s":7,"name":"Abercrombie & Fitch","u":"","q":"Abercrombie & Fitch Sawgrass Mills","p":null},{"id":"ross1","s":9,"name":"Ross • Sunrise (em frente ao shopping)","addr":"12680 W Sunrise Blvd, Sunrise","q":"Ross Dress for Less 12680 W Sunrise Blvd Sunrise FL","p":null},{"id":"ross2","s":9,"name":"Ross • Plantation","addr":"Jacaranda Plaza, 8319 W Sunrise Blvd, Plantation","q":"Ross Dress for Less 8319 W Sunrise Blvd Plantation FL","p":null},{"id":"ross3","s":9,"name":"Ross • Davie","addr":"1990 S University Dr, Davie","q":"Ross Dress for Less 1990 S University Dr Davie FL","p":null},{"id":"homesense","s":9,"name":"HomeSense (perto do shopping)","addr":"vizinha ao shopping • casa e malas","q":"HomeSense Sunrise FL","p":null},{"id":"coach","s":8,"name":"Coach","u":"2530","q":"Coach Outlet Sawgrass Mills","p":[26.149305,-80.32267]},{"id":"mk","s":8,"name":"Michael Kors","u":"2696","q":"Michael Kors Outlet Sawgrass Mills","p":[26.149057,-80.32113]},{"id":"ks","s":8,"name":"Kate Spade","u":"2640","q":"Kate Spade Outlet Sawgrass Mills","p":[26.149282,-80.321531]}],"INFO":[{"id":"cs1","name":"Guest Services CS-1","note":"Perto da Entrada 3, ao lado da Burlington.","p":[26.152472,-80.319815]},{"id":"cs2","name":"Guest Services CS-2","note":"Perto da Entrada 2 (Bloomingdale's).","p":[26.14994,-80.323254]}],"WC":[{"p":[26.149076,-80.325403],"n":"perto da Entrada 1 / Marshalls"},{"p":[26.149829,-80.324839],"n":"Market Food Court"},{"p":[26.150703,-80.320256],"n":"corredor azul (lojas 600)"},{"p":[26.152927,-80.320964],"n":"perto da Burlington / The Oasis"},{"p":[26.153765,-80.321571],"n":"The Oasis, perto do Nordstrom Rack"},{"p":[26.152433,-80.318626],"n":"Garden Food Court"},{"p":[26.153673,-80.318569],"n":"perto da Entrada 4"}],"ENT":[{"p":[26.148391,-80.325322],"n":"Entrada 1"},{"p":[26.149667,-80.325282],"n":"Entrada Food Court"},{"p":[26.149551,-80.323027],"n":"Entrada 2"},{"p":[26.149731,-80.319582],"n":"Entrada (Bed Bath)"},{"p":[26.151856,-80.318828],"n":"Entrada 3"},{"p":[26.154571,-80.317723],"n":"Entrada 4"},{"p":[26.153478,-80.317006],"n":"Entrada (JCPenney)"},{"p":[26.154739,-80.321049],"n":"Entrada Oasis"},{"p":[26.153234,-80.322356],"n":"Entrada Oasis (oeste)"},{"p":[26.155674,-80.322869],"n":"Entrada Oasis (norte)"}]};
+const {STEPS,STORES,INFO,WC,ENT}=DATA;
+const ORDER=[0,1,9,2,3,4,5,6,7,8];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('sgm3_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sgm3_'+k,JSON.stringify(v))}catch(e){}}};
+let pos=LS.get('pos',{}),done=LS.get('done',{}),car=LS.get('car',null);
+let sel=null,me=null,acc=0,watch=null,editing=false,manual=false,follow=true,heading=null,compassOn=false,lastFix=null;
 const P=st=>pos[st.id]||st.p;
 
-const map=L.map('map',{zoomControl:true}).setView([26.1508,-80.3164],17);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const map=L.map('map',{zoomControl:true}).setView([26.1520,-80.3210],17);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+map.on('dragstart',()=>{if(follow){follow=false;$('follow').classList.remove('active')}});
 
-const icon=(st)=>{const S=STEPS[st.s];return L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28],html:`<div class="pin${done[st.id]?' done':''}" style="background:${S.c}"><span>${esc(S.n)}</span></div>`})};
+function dist(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function brg(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+function fmt(m){return m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km'}
 const route=st=>'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(st.q);
+
+const pinIcon=st=>{const S=STEPS[st.s];return L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28],html:`<div class="pin${done[st.id]?' done':''}" style="background:${S.c}"><span>${esc(S.n)}</span></div>`})};
 const markers={};
-STORES.forEach(st=>{
- const m=L.marker(P(st),{icon:icon(st),draggable:false,title:st.name}).addTo(map);
- m.bindPopup(()=>`<b>${esc(st.name)}</b><br>${esc(STEPS[st.s].t)}<br><span id="pd">${distTxt(st)}</span><br><a href="${route(st)}" target="_blank" rel="noopener">Rota no Google Maps</a>`);
+STORES.filter(st=>st.p).forEach(st=>{
+ const m=L.marker(P(st),{icon:pinIcon(st),title:st.name}).addTo(map);
+ m.bindPopup(()=>`<b>${esc(st.name)}</b>${st.u?' • '+(/^\d/.test(st.u)?'loja #':'')+esc(st.u):''}<br>${esc(STEPS[st.s].t)}${me?'<br>'+fmt(dist(me,P(st)))+' em linha reta':''}<br><a href="${route(st)}" target="_blank" rel="noopener">Rota no Google Maps</a>`);
  m.on('click',()=>select(st.id,false));
  m.on('dragend',()=>{const ll=m.getLatLng();pos[st.id]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];LS.set('pos',pos);render()});
  markers[st.id]=m;
 });
-const ME_HTML='<div class="mewrap"><div class="cone"></div><div class="me"></div></div>';
-let heading=null,compassOn=false;
+INFO.forEach(i=>{const m=L.marker(i.p,{zIndexOffset:500,icon:L.divIcon({className:'',iconSize:[30,30],html:'<div class="lm info">i</div>'})}).addTo(map);m.bindPopup(`<b>${esc(i.name)}</b><br>${esc(i.note)}<br>Troca do voucher pelo livro de cupons.`)});
+const wcLayer=L.layerGroup(WC.map(w=>L.marker(w.p,{icon:L.divIcon({className:'',iconSize:[28,24],html:'<div class="lm wc">WC</div>'})}).bindPopup(`<b>Banheiros</b><br>${esc(w.n)}`)));
+const entLayer=L.layerGroup(ENT.map(e=>L.marker(e.p,{interactive:false,icon:L.divIcon({className:'',iconSize:null,iconAnchor:[30,10],html:`<div class="ent">${esc(e.n)}</div>`})})));
+function layerToggle(id,layer,key,def){const on=LS.get(key,def);$(id).checked=on;if(on)layer.addTo(map);$(id).addEventListener('change',e=>{e.target.checked?layer.addTo(map):map.removeLayer(layer);LS.set(key,e.target.checked)})}
+layerToggle('wcToggle',wcLayer,'wc',true);layerToggle('entToggle',entLayer,'ent',false);
+
+const line=L.polyline([],{color:'#f26b1d',weight:4,dashArray:'6 8'}).addTo(map);
+let meM=null,accC=null,carM=null;
+function drawCar(){if(carM){map.removeLayer(carM);carM=null}if(car)carM=L.marker(car,{icon:L.divIcon({className:'',iconSize:[90,26],iconAnchor:[45,13],html:'<div class="car">🚗 Meu carro</div>'})}).addTo(map)}
+drawCar();
+const CONE='<svg viewBox="0 0 90 90"><defs><linearGradient id="cg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2b7cff" stop-opacity=".85"/><stop offset="1" stop-color="#2b7cff" stop-opacity="0"/></linearGradient></defs><path d="M45 45 L26 4 A44 44 0 0 1 64 4 Z" fill="url(#cg)"/><path d="M45 14 L53 30 L45 26 L37 30 Z" fill="#0d2a5c" stroke="#fff" stroke-width="1.5"/></svg>';
+function setMe(ll,accuracy){
+ me=ll;acc=accuracy||0;
+ if(!meM){meM=L.marker(me,{zIndexOffset:1000,interactive:false,icon:L.divIcon({className:'',iconSize:[90,90],iconAnchor:[45,45],html:`<div class="mewrap"><div class="cone">${CONE}</div><div class="me"></div></div>`})}).addTo(map);accC=L.circle(me,{radius:acc,color:'#2b7cff',weight:1,fillOpacity:.08,interactive:false}).addTo(map)}
+ else{meM.setLatLng(me);accC.setLatLng(me).setRadius(acc)}
+ if(follow)map.setView(me,Math.max(map.getZoom(),18),{animate:true});
+ render();updateDir();
+}
+
 const ARROW='<svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#fff"/></svg>';
-function brg(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
-function dirInfo(target){
- if(heading==null)return{rot:null,txt:'Ative a bússola e segure o celular deitado, com o topo apontando para a frente.'};
- const d=(brg(me,target)-heading+540)%360-180,a=Math.abs(d);
- const txt=dist(me,target)<15?'Você chegou!':a<25?'Siga em frente':a<65?(d>0?'Siga em frente, levemente à direita':'Siga em frente, levemente à esquerda'):a<135?(d>0?'Vire à direita':'Vire à esquerda'):'Está atrás de você: dê meia-volta';
+const target=()=>{const st=STORES.find(s=>s.id===sel);return st&&st.p?P(st):null};
+function dirInfo(t){
+ if(heading==null)return{rot:null,txt:compassOn?'Gire o celular ou ande alguns passos para achar a direção.':'Toque em 🧭 Bússola e segure o celular deitado, topo para a frente.'};
+ const d=(brg(me,t)-heading+540)%360-180,a=Math.abs(d);
+ const txt=dist(me,t)<15?'Você chegou!':a<25?'Siga em frente':a<65?(d>0?'Em frente, levemente à direita':'Em frente, levemente à esquerda'):a<135?(d>0?'Vire à direita':'Vire à esquerda'):'Está atrás de você: dê meia-volta';
  return{rot:d,txt};
 }
-function target(){const st=STORES.find(s=>s.id===sel);return st?P(st):null}
 function dirHTML(){const t=target();if(!me||!t)return'';const i=dirInfo(t);
- return `<div class="dirbox"><div class="arrow" id="arr" style="${i.rot==null?'opacity:.35':'transform:rotate('+i.rot+'deg)'}">${ARROW}</div><div><div class="dirtxt" id="dirtxt">${esc(i.txt)}</div>${compassOn?'':'<button type="button" id="compassBtn" style="margin-top:6px">🧭 Ativar bússola</button>'}</div></div>`}
-let dirRAF=0;
-function updateDir(){if(dirRAF)return;dirRAF=requestAnimationFrame(()=>{dirRAF=0;
+ return `<div class="dirbox"><div class="arrow" id="arr" style="${i.rot==null?'opacity:.35':'transform:rotate('+i.rot+'deg)'}">${ARROW}</div><div class="dirtxt" id="dirtxt">${esc(i.txt)}</div></div>`}
+let raf=0;
+function updateDir(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
  const c=meM&&meM.getElement()&&meM.getElement().querySelector('.cone');
  if(c){c.classList.toggle('show',heading!=null);if(heading!=null)c.style.transform='rotate('+heading+'deg)'}
  const t=target(),a=$('arr'),x=$('dirtxt');if(!t||!a||!me)return;const i=dirInfo(t);
  if(i.rot!=null){a.style.opacity='';a.style.transform='rotate('+i.rot+'deg)'}x.textContent=i.txt})}
+let smooth=null;
 function onOrient(e){
  let h=null;
  if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;
- else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+ else if(e.alpha!=null&&(e.absolute||e.type==='deviceorientationabsolute'))h=360-e.alpha;
  if(h==null)return;
- const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
- heading=(h+so+360)%360;updateDir();
+ const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;h=(h+so+360)%360;
+ if(smooth==null)smooth=h;else{const d=((h-smooth+540)%360)-180;smooth=(smooth+d*.3+360)%360}
+ heading=smooth;updateDir();
 }
 async function startCompass(){
  if(compassOn)return;
  try{
   if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-   const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('status').insertAdjacentHTML('beforeend','<br>Bússola não autorizada.');return}
+   const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){note('Bússola não autorizada. A direção será calculada quando você andar.');return}
   }
   if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOrient);
-  else window.addEventListener('deviceorientation',onOrient);
-  compassOn=true;updateStatus();
-  setTimeout(()=>{if(heading==null&&$('dirtxt'))$('dirtxt').textContent='A bússola não respondeu. Ande alguns passos: a direção será calculada pelo seu movimento.'},4000);
- }catch(err){$('status').insertAdjacentHTML('beforeend','<br>Este aparelho não liberou a bússola.')}
+  window.addEventListener('deviceorientation',onOrient);
+  compassOn=true;$('compass').classList.add('active');updateStatus();
+  setTimeout(()=>{if(heading==null)note('A bússola não respondeu neste celular. A seta aparece quando você andar alguns passos.')},4000);
+ }catch(err){note('Este navegador não liberou a bússola. A seta aparece quando você andar.')}
 }
-$('status').addEventListener('click',e=>{if(e.target.closest('#compassBtn'))startCompass()});
-const LANDMARKS=[
- {id:'guest',t:'info',name:'Simon Guest Services',note:'Troca do voucher • livro de cupons. Em frente à Burlington.',p:[26.1557,-80.3226]},
- {id:'wc1',t:'wc',name:'Banheiros • praça de alimentação',p:[26.1532,-80.3211]},
- {id:'wc2',t:'wc',name:'Banheiros • East Dining Pavilion',p:[26.1545,-80.3170]},
- {id:'wc3',t:'wc',name:'Banheiros • perto da Burlington',p:[26.1562,-80.3228]},
- {id:'wc4',t:'wc',name:'Banheiros • corredor central',p:[26.1520,-80.3195]},
- {id:'wc5',t:'wc',name:'Banheiros • The Oasis',p:[26.1506,-80.3152]}
-];
-const wcLayer=L.layerGroup();
-LANDMARKS.forEach(l=>{
- const m=L.marker(pos[l.id]||l.p,{draggable:false,title:l.name,zIndexOffset:l.t==='info'?500:0,icon:L.divIcon({className:'',iconSize:l.t==='info'?[30,30]:[28,24],iconAnchor:l.t==='info'?[15,15]:[14,12],html:l.t==='info'?'<div class="lm info">i</div>':'<div class="lm wc">WC</div>'})});
- m.bindPopup(()=>`<b>${esc(l.name)}</b>${l.note?'<br>'+esc(l.note):''}<br>${me?fmt(dist(me,[m.getLatLng().lat,m.getLatLng().lng]))+' de você<br>':''}<i>Posição estimada</i>`);
- m.on('dragend',()=>{const ll=m.getLatLng();pos[l.id]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];LS.set('pos',pos)});
- if(l.t==='wc')wcLayer.addLayer(m);else m.addTo(map);
- markers[l.id]=m;
-});
-const wcOn=LS.get('wc',true);$('wcToggle').checked=wcOn;if(wcOn)wcLayer.addTo(map);
-$('wcToggle').addEventListener('change',e=>{if(e.target.checked)wcLayer.addTo(map);else map.removeLayer(wcLayer);LS.set('wc',e.target.checked)});
-const line=L.polyline([],{color:'#f26b1d',weight:4,dashArray:'6 8'}).addTo(map);
-let meM=null,acc=null,carM=null;
-function drawCar(){if(carM){map.removeLayer(carM);carM=null}if(car){carM=L.marker(car,{icon:L.divIcon({className:'',iconSize:[90,26],iconAnchor:[45,13],html:'<div class="car">🚗 Meu carro</div>'})}).addTo(map)}}
-drawCar();
-
-function dist(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));const d=(Math.atan2(y,x)*180/Math.PI+360)%360;return['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'][Math.round(d/45)%8]}
-function fmt(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'}
-function distTxt(st){return me?`${fmt(dist(me,P(st)))} • ~${Math.max(1,Math.round(dist(me,P(st))/75))} min a pé`:'Ligue o GPS para ver a distância'}
+function note(t){$('status').insertAdjacentHTML('beforeend','<div class="note" style="margin-top:6px">'+esc(t)+'</div>')}
 
 function render(){
  $('list').innerHTML=ORDER.map(i=>{const S=STEPS[i];
-  const items=STORES.filter(st=>st.s===i);
   return `<div class="step"><span class="dot" style="background:${S.c}">${esc(S.n)}</span>${esc(S.t)}</div>${S.note?`<div class="note">${esc(S.note)}</div>`:''}`+
-  items.map(st=>`<div class="store${done[st.id]?' done':''}${sel===st.id?' sel':''}" data-id="${st.id}">
+  STORES.filter(st=>st.s===i).map(st=>`<div class="store${done[st.id]?' done':''}${sel===st.id?' sel':''}" data-id="${st.id}">
    <input type="checkbox" aria-label="Visitada: ${esc(st.name)}" ${done[st.id]?'checked':''}>
-   <div><div class="nm">${esc(st.name)}</div>${me?`<div class="dist">${fmt(dist(me,P(st)))}</div>`:''}</div>
-   <a class="btn go" href="${route(st)}" target="_blank" rel="noopener">Rota</a></div>`).join('');
- }).join('');
- STORES.forEach(st=>markers[st.id].setIcon(icon(st)));
+   <div><div class="nm">${esc(st.name)}</div><span class="unit">${st.p?(st.u?(/^\d/.test(st.u)?'Loja #':'')+esc(st.u):'no mapa'):(st.addr?'Fora do shopping • '+esc(st.addr):'fora do mapa • confirmar no diretório')}</span>${me&&st.p?` <span class="dist">${fmt(dist(me,P(st)))}</span>`:''}</div>
+   <a class="btn go" href="${route(st)}" target="_blank" rel="noopener">Rota</a></div>`).join('')}).join('');
+ STORES.forEach(st=>markers[st.id]&&markers[st.id].setIcon(pinIcon(st)));
  updateStatus();
 }
 function updateStatus(){
- const st=STORES.find(s=>s.id===sel);
- if(st&&me){line.setLatLngs([me,P(st)]);}else line.setLatLngs([]);
- if(!me){if(watch==null)return;$('status').innerHTML='<b>Procurando sinal de GPS…</b><br>Se demorar, vá para perto de uma entrada ou janela.';return}
+ const st=STORES.find(s=>s.id===sel),t=target();
+ line.setLatLngs(me&&t?[me,t]:[]);
+ if(!me){if(st)$('status').innerHTML=`<b>${esc(st.name)}</b><br>${st.p?'Ligue o GPS para ver distância e direção.':'Esta loja não aparece no mapa. Use “Rota”.'}`;return}
  const left=STORES.filter(s=>!done[s.id]).length;
- $('status').innerHTML=st?`<b>${esc(st.name)}</b>: ${fmt(dist(me,P(st)))} a ${bearing(me,P(st))} de você.<br>${left} lojas ainda não visitadas.`+dirHTML():`<b>GPS ligado.</b> Toque numa loja para ver a distância e a direção.<br>${left} lojas ainda não visitadas.`+(car?`<br>Carro a ${fmt(dist(me,car))}.`:'');
+ $('status').innerHTML=(st?(st.p?`<b>${esc(st.name)}</b>: ${fmt(dist(me,t))} em linha reta.`:`<b>${esc(st.name)}</b> não aparece no mapa. Use “Rota”.`):`<b>Você está no ponto azul.</b> Toque numa loja para ver a direção.`)+
+  (acc>30?`<br><span class="note">Precisão do GPS: ±${Math.round(acc)} m (dentro do prédio piora).</span>`:'')+`<br>${left} lojas ainda não visitadas.`+(car?` Carro a ${fmt(dist(me,car))}.`:'')+dirHTML();
 }
-function select(id,fly=true){sel=id;const st=STORES.find(s=>s.id===id);if(fly)map.setView(P(st),Math.max(map.getZoom(),18));markers[id].openPopup();render()}
+function select(id,fly=true){sel=id;const st=STORES.find(s=>s.id===id);if(st.p){if(fly){follow=false;$('follow').classList.remove('active');map.setView(P(st),Math.max(map.getZoom(),18))}markers[id].openPopup()}render()}
 
-$('list').addEventListener('click',e=>{
- const row=e.target.closest('.store');if(!row)return;const id=row.dataset.id;
+$('list').addEventListener('click',e=>{const row=e.target.closest('.store');if(!row)return;const id=row.dataset.id;
  if(e.target.matches('input')){done[id]=e.target.checked;LS.set('done',done);render();return}
- if(e.target.closest('a'))return;
- select(id);
-});
-$('gps').addEventListener('click',()=>{
- if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;me=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri';if(meM){map.removeLayer(meM);map.removeLayer(acc);meM=acc=null}$('status').innerHTML='<b>GPS desligado.</b>';render();return}
- startCompass();
- if(!('geolocation' in navigator)){$('status').innerHTML='<b>Este navegador não oferece GPS.</b><br>Use “Marcar onde estou” e toque no mapa.';return}
- if(!window.isSecureContext){$('status').innerHTML='<b>O navegador bloqueou o GPS porque a página não foi aberta por um endereço https.</b><br>Abra a página pelo link https (não pelo arquivo baixado), ou use “Marcar onde estou” e toque no mapa.';return}
- $('gps').textContent='📍 GPS ligado';$('gps').className='on';
- let first=true;
+ if(e.target.closest('a'))return;select(id)});
+
+function startGPS(){
+ if(watch!=null)return;
+ if(!('geolocation' in navigator)||!window.isSecureContext){$('status').innerHTML='<b>GPS indisponível nesta página.</b><br>Abra pelo link https (não pelo arquivo baixado). Enquanto isso, use “Marcar onde estou”.';return}
+ $('gps').textContent='📍 GPS ligado';$('gps').className='active';
  watch=navigator.geolocation.watchPosition(p=>{
-  me=[p.coords.latitude,p.coords.longitude];
-  if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>0.6&&(!compassOn||heading==null))heading=p.coords.heading;
-  if(!meM){meM=L.marker(me,{icon:L.divIcon({className:'',iconSize:[60,60],iconAnchor:[30,30],html:ME_HTML}),zIndexOffset:1000}).addTo(map);acc=L.circle(me,{radius:p.coords.accuracy,color:'#2b7cff',weight:1,fillOpacity:.1}).addTo(map)}
-  else{meM.setLatLng(me);acc.setLatLng(me).setRadius(p.coords.accuracy)}
-  if(first){first=false;if(dist(me,[26.1525,-80.3195])<3000)map.setView(me,18)}
-  render();updateDir();
+  const ll=[p.coords.latitude,p.coords.longitude];
+  if((!compassOn||heading==null)&&lastFix&&dist(lastFix,ll)>4){heading=brg(lastFix,ll)}
+  if(!lastFix||dist(lastFix,ll)>4)lastFix=ll;
+  if(p.coords.heading!=null&&!isNaN(p.coords.heading)&&(p.coords.speed||0)>0.6&&!compassOn)heading=p.coords.heading;
+  manual=false;setMe(ll,p.coords.accuracy);
  },err=>{
-  const msg={1:'Permissão de localização negada. iPhone: Ajustes › Privacidade › Serviços de Localização › Safari › “Durante o uso”. Android: toque no cadeado ao lado do endereço › Permissões › Localização › Permitir. Depois recarregue a página.',2:'Posição indisponível no momento.',3:'O GPS demorou para responder. Tente de novo.'}[err.code]||err.message;
-  $('status').innerHTML='<b>Não foi possível usar o GPS.</b><br>'+esc(msg)+'<br>Enquanto isso, use “Marcar onde estou” e toque no mapa.';
+  const msg={1:'Permissão de localização negada. Android: toque no cadeado ao lado do endereço › Permissões › Localização › Permitir. iPhone: Ajustes › Privacidade › Serviços de Localização › Safari › Durante o uso. Depois recarregue.',2:'Sinal fraco. Vá para perto de uma entrada ou janela.',3:'O GPS está demorando. Continue tentando perto de uma entrada.'}[err.code]||err.message;
+  if(err.code!==1){if(!me)$('status').innerHTML='<b>Procurando sinal de GPS…</b><br>'+esc(msg);return}
+  $('status').innerHTML='<b>Não foi possível usar o GPS.</b><br>'+esc(msg)+'<br>Enquanto isso, use “Marcar onde estou”.';
   navigator.geolocation.clearWatch(watch);watch=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri';
- },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
- updateStatus();
+ },{enableHighAccuracy:true,maximumAge:2000,timeout:25000});
+}
+$('gps').addEventListener('click',()=>{
+ if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri';$('status').innerHTML='<b>GPS desligado.</b>';return}
+ startCompass();startGPS();
 });
-function setMe(ll){me=ll;if(!meM){meM=L.marker(me,{icon:L.divIcon({className:'',iconSize:[60,60],iconAnchor:[30,30],html:ME_HTML}),zIndexOffset:1000}).addTo(map);acc=L.circle(me,{radius:15,color:'#2b7cff',weight:1,fillOpacity:.1}).addTo(map)}else{meM.setLatLng(me);acc.setLatLng(me)}render();updateDir()}
-$('manual').addEventListener('click',()=>{manual=!manual;if(manual)startCompass();$('manual').textContent=manual?'Toque no mapa…':'Marcar onde estou';$('manual').classList.toggle('on',manual);if(manual)$('status').innerHTML='<b>Toque no mapa onde você está</b> (perto de qual loja ou entrada).'});
-map.on('click',e=>{if(!manual)return;manual=false;$('manual').textContent='Marcar onde estou';$('manual').classList.remove('on');if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri'}setMe([e.latlng.lat,e.latlng.lng])});
-$('center').addEventListener('click',()=>{if(me)map.setView(me,18);else $('gps').click()});
-$('park').addEventListener('click',()=>{
- if(!me){$('status').innerHTML='<b>Ligue o GPS primeiro</b> para salvar a posição do carro. Fotografe também o setor e a entrada.';return}
- car=me.slice();LS.set('car',car);drawCar();$('status').innerHTML='<b>Posição do carro salva.</b> Fotografe o setor e a entrada também.';
-});
+$('compass').addEventListener('click',startCompass);
+$('follow').addEventListener('click',()=>{follow=!follow;$('follow').classList.toggle('active',follow);if(follow&&me)map.setView(me,Math.max(map.getZoom(),18))});
+$('follow').classList.add('active');
+$('manual').addEventListener('click',()=>{manual=!manual;$('manual').textContent=manual?'Toque no mapa…':'Marcar onde estou';$('manual').classList.toggle('active',manual);if(manual){startCompass();$('status').innerHTML='<b>Toque no mapa onde você está.</b>'}});
+map.on('click',e=>{if(!manual)return;manual=false;$('manual').textContent='Marcar onde estou';$('manual').classList.remove('active');if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri'}follow=false;$('follow').classList.remove('active');setMe([e.latlng.lat,e.latlng.lng],0)});
 $('near').addEventListener('click',()=>{
- if(!me){$('status').innerHTML='<b>Ligue o GPS primeiro</b> para achar a loja mais próxima.';return}
- const c=STORES.filter(s=>!done[s.id]).sort((a,b)=>dist(me,P(a))-dist(me,P(b)))[0];
+ if(!me){$('status').innerHTML='<b>Ligue o GPS</b> (ou marque onde está) para achar a loja mais próxima.';return}
+ const c=STORES.filter(s=>s.p&&!done[s.id]).sort((a,b)=>dist(me,P(a))-dist(me,P(b)))[0];
  if(c)select(c.id);else $('status').innerHTML='<b>Todas as lojas foram visitadas.</b> Boas compras!';
 });
-$('edit').addEventListener('click',()=>{
- editing=!editing;document.body.classList.toggle('editing',editing);
- $('edit').textContent=editing?'Concluir ajuste':'Ajustar alfinetes';
- Object.values(markers).forEach(m=>editing?m.dragging.enable():m.dragging.disable());
-});
-$('reset').addEventListener('click',()=>{pos={};LS.set('pos',pos);STORES.forEach(st=>markers[st.id].setLatLng(st.p));LANDMARKS.forEach(l=>markers[l.id].setLatLng(l.p));render()});
+$('park').addEventListener('click',()=>{if(!me){$('status').innerHTML='<b>Ligue o GPS primeiro.</b> Fotografe também o setor e a entrada.';return}car=me.slice();LS.set('car',car);drawCar();$('status').innerHTML='<b>Posição do carro salva.</b> Fotografe o setor e a entrada também.'});
+$('edit').addEventListener('click',()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').textContent=editing?'Concluir ajuste':'Ajustar alfinetes';Object.values(markers).forEach(m=>editing?m.dragging.enable():m.dragging.disable())});
+$('reset').addEventListener('click',()=>{pos={};LS.set('pos',pos);STORES.forEach(st=>markers[st.id]&&markers[st.id].setLatLng(st.p));render()});
 render();
+startGPS();
 }
 </script>
 </body>
