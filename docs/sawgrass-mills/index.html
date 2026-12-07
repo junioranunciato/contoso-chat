@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sawgrass Mills • Roteiro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prático, de bolso, para usar andando no shopping
+   IDEA: o folheto de roteiro virou um mapa vivo com GPS
+   PICTURE: o mapa em tela cheia, com alfinetes numerados nas cores do roteiro
+   COLOUR and TYPE: azul-marinho do folheto, laranja de destaque, cores por etapa; Schibsted Grotesk
+   LAYOUT: barra superior fina, mapa, painel inferior com etapas e lojas */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0c1426);--card:light-dark(#fff,#15203a);--ink:light-dark(#0d1b3d,#e9eefb);--mute:light-dark(#5a6683,#9aa7c4);--navy:#0d2a5c;--org:#f26b1d;--line:light-dark(#dfe4ef,#26324f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:800;line-height:1.1}
+header small{display:block;font-weight:500;opacity:.8;font-size:13px}
+header .sp{flex:1}
+button,.btn{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 14px;border-radius:12px;border:0;cursor:pointer;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.pri{background:var(--org);color:#fff}
+.on{background:#1f9d55;color:#fff}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+#map{min-height:0;height:100%}
+aside{background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;padding:12px}
+.status{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.status b{font-size:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools button{border:1px solid var(--line)}
+.step{margin:14px 0 6px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.dot{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+.store{background:var(--card);border-radius:12px;padding:8px 10px;margin:6px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;border:2px solid transparent}
+.store.sel{border-color:var(--org)}
+.store.done .nm{text-decoration:line-through;color:var(--mute)}
+.store input{width:22px;height:22px;accent-color:#1f9d55}
+.nm{font-weight:700;cursor:pointer}
+.note{font-size:13px;color:var(--mute)}
+.dist{font-size:13px;font-weight:700;color:var(--org);white-space:nowrap}
+.go{font-size:13px;min-height:36px;padding:0 10px;background:var(--navy);color:#fff}
+.warn{font-size:13px;color:var(--mute);background:var(--card);border-radius:12px;padding:10px 12px;margin-top:14px}
+.warn a{color:var(--org)}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006}
+.pin span{transform:rotate(45deg);color:#fff;font:800 13px "Schibsted Grotesk",sans-serif}
+.pin.done{opacity:.45}
+.me{width:18px;height:18px;border-radius:50%;background:#2b7cff;border:3px solid #fff;box-shadow:0 0 0 6px #2b7cff44}
+.car{font-size:12px;font-weight:800;background:#111;color:#fff;border-radius:8px;padding:4px 6px;white-space:nowrap;border:2px solid #fff}
+.edit-banner{display:none;background:var(--org);color:#fff;padding:8px 14px;font-size:14px;font-weight:700}
+body.editing .edit-banner{display:block}
+@media(max-width:820px){
+ main{grid-template-columns:1fr;grid-template-rows:minmax(0,55%) minmax(0,45%)}
+ aside{border-left:0;border-top:1px solid var(--line)}
+ header h1{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Sawgrass Mills</h1><small>Roteiro de compras • Maurício</small></div>
+ <span class="sp"></span>
+ <button id="gps" class="pri" type="button">📍 Ligar GPS</button>
+</header>
+<div class="edit-banner">Modo de ajuste: arraste os alfinetes para a posição real das lojas. Toque em “Concluir ajuste” ao terminar.</div>
+<main>
+ <div id="map" role="application" aria-label="Mapa do Sawgrass Mills"></div>
+ <aside>
+  <div class="status" id="status"><b>GPS desligado.</b><br>Toque em “Ligar GPS” para ver onde você está e a distância até cada loja.</div>
+  <div class="tools">
+   <button id="center" type="button">Centralizar em mim</button>
+   <button id="park" type="button">Salvar onde estacionei</button>
+   <button id="near" type="button">Loja mais próxima</button>
+   <button id="manual" type="button">Marcar onde estou</button>
+   <button id="edit" type="button">Ajustar alfinetes</button>
+  </div>
+  <div id="list"></div>
+  <div class="warn">
+   <b>Atenção:</b> os alfinetes começam em <b>posições estimadas</b>, não na posição oficial. Use “Rota” (Google Maps) para chegar à loja real, ou arraste o alfinete quando passar por ela; o ajuste fica salvo neste aparelho. Dentro do shopping o GPS pode errar dezenas de metros.<br><br>
+   Mapa oficial: <a href="https://www.simon.com/mall/sawgrass-mills/map" target="_blank" rel="noopener">simon.com/mall/sawgrass-mills/map</a><br>
+   <button id="reset" type="button" style="margin-top:8px">Restaurar posições estimadas</button>
+  </div>
+ </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const STEPS=[
+ {n:'1',t:'Nordstrom Rack',c:'#2e8b3d',note:'Procurar Hoka e On. Estoque e tamanhos não garantidos.'},
+ {n:'2',t:'Esporte',c:'#2e8b3d',note:'Mizuno: loja própria não confirmada; consultar multimarcas.'},
+ {n:'3',t:'Casual',c:'#1d5fbf'},
+ {n:'🍔',t:'Pausa para almoço',c:'#e08a12',note:'Escolha a praça de alimentação que estiver no caminho.'},
+ {n:'4',t:'Para as meninas • 4 e 6 anos',c:'#d9433a'},
+ {n:'5',t:'Roupas',c:'#1d4a9c'},
+ {n:'6',t:'Extras — só se houver interesse',c:'#d4a017'},
+ {n:'0',t:'Ponto zero • Malas',c:'#6b2fa3',note:'Comece comprando a mala para carregar as compras. Samsonite e Ross não foram confirmadas no diretório atual: confira antes de ir.'},
+ {n:'D',t:'Lojas de departamento',c:'#0f7c8c',note:'Ross, Marshalls, T.J. Maxx e Burlington costumam ter seção de malas. Confira as unidades no diretório.'}
+];
+const ORDER=[7,8,0,1,2,3,4,5,6];
+// Posições ESTIMADAS (não oficiais). Ajustáveis no modo "Ajustar alfinetes".
+const STORES=[
+ {id:'samsonite',s:7,name:'Samsonite (ponto zero)',q:'Samsonite Sawgrass Mills',p:[26.1508,-80.3164]},
+ {id:'ross',s:7,name:'Ross Dress for Less (verificar malas)',q:'Ross Dress for Less near Sawgrass Mills Sunrise FL',p:[26.1495,-80.3172]},
+ {id:'saks',s:8,name:'Saks OFF 5TH',q:'Saks OFF 5TH Sawgrass Mills',p:[26.1532,-80.3190]},
+ {id:'bloom',s:8,name:"Bloomingdale's The Outlet",q:"Bloomingdale's The Outlet Sawgrass Mills",p:[26.1548,-80.3232]},
+ {id:'marshalls',s:8,name:'Marshalls',q:'Marshalls Sawgrass Mills',p:[26.1558,-80.3185]},
+ {id:'tjmaxx',s:8,name:'T.J. Maxx',q:'TJ Maxx Sawgrass Mills',p:[26.1538,-80.3247]},
+ {id:'burl',s:8,name:'Burlington',q:'Burlington Sawgrass Mills',p:[26.1560,-80.3222]},
+ {id:'primark',s:8,name:'Primark',q:'Primark Sawgrass Mills',p:[26.1528,-80.3230]},
+ {id:'target',s:8,name:'Target',q:'Target Sawgrass Mills Sunrise',p:[26.1566,-80.3205]},
+ {id:'rack',s:0,name:'Nordstrom Rack',q:'Nordstrom Rack Sawgrass Mills',p:[26.1503,-80.3157]},
+ {id:'adidas',s:1,name:'Adidas',q:'adidas Outlet Store Sawgrass Mills',p:[26.1511,-80.3172]},
+ {id:'nb',s:1,name:'New Balance',q:'New Balance Factory Store Sawgrass Mills',p:[26.1516,-80.3180]},
+ {id:'ua',s:1,name:'Under Armour',q:'Under Armour Factory House Sawgrass Mills',p:[26.1520,-80.3188]},
+ {id:'asics',s:1,name:'ASICS (opcional)',q:'ASICS Outlet Sawgrass Mills',p:[26.1513,-80.3165]},
+ {id:'vans',s:2,name:'Vans',q:'Vans Sawgrass Mills',p:[26.1524,-80.3197]},
+ {id:'hurley',s:2,name:'Hurley',q:'Hurley Sawgrass Mills',p:[26.1527,-80.3205]},
+ {id:'polo',s:2,name:'Polo Ralph Lauren',q:'Polo Ralph Lauren Factory Store Sawgrass Mills',p:[26.1499,-80.3150]},
+ {id:'food',s:3,name:'Praça de alimentação',q:'Food court Sawgrass Mills',p:[26.1530,-80.3214]},
+ {id:'carters',s:4,name:"Carter's • OshKosh B'gosh",q:"Carter's Sawgrass Mills",p:[26.1533,-80.3222]},
+ {id:'tcp',s:4,name:"The Children's Place",q:"The Children's Place Outlet Sawgrass Mills",p:[26.1537,-80.3229]},
+ {id:'afkids',s:4,name:'Abercrombie Kids',q:'Abercrombie Kids Sawgrass Mills',p:[26.1540,-80.3236]},
+ {id:'ae',s:5,name:'American Eagle',q:'American Eagle Outlet Sawgrass Mills',p:[26.1544,-80.3227]},
+ {id:'levis',s:5,name:"Levi's",q:"Levi's Outlet Store Sawgrass Mills",p:[26.1547,-80.3219]},
+ {id:'ck',s:5,name:'Calvin Klein',q:'Calvin Klein Sawgrass Mills',p:[26.1550,-80.3211]},
+ {id:'tommy',s:5,name:'Tommy Hilfiger',q:'Tommy Hilfiger Sawgrass Mills',p:[26.1553,-80.3203]},
+ {id:'banana',s:5,name:'Banana Republic',q:'Banana Republic Factory Store Sawgrass Mills',p:[26.1556,-80.3195]},
+ {id:'af',s:5,name:'Abercrombie & Fitch (confirmar)',q:'Abercrombie & Fitch Sawgrass Mills',p:[26.1542,-80.3242]},
+ {id:'coach',s:6,name:'Coach',q:'Coach Outlet Sawgrass Mills',p:[26.1519,-80.3160]},
+ {id:'mk',s:6,name:'Michael Kors',q:'Michael Kors Outlet Sawgrass Mills',p:[26.1523,-80.3167]},
+ {id:'ks',s:6,name:'Kate Spade',q:'Kate Spade Outlet Sawgrass Mills',p:[26.1526,-80.3174]},
+ {id:'colon',s:6,name:'The Colonnade (opcional)',q:'The Colonnade Outlets at Sawgrass Mills',p:[26.1562,-80.3168]}
+];
+const LS={get(k,d){try{const v=localStorage.getItem('sgm_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sgm_'+k,JSON.stringify(v))}catch(e){}}};
+let manual=false;
+let pos=LS.get('pos',{}),done=LS.get('done',{}),car=LS.get('car',null),sel=null,me=null,watch=null,editing=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=st=>pos[st.id]||st.p;
+
+const map=L.map('map',{zoomControl:true}).setView([26.1508,-80.3164],17);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+
+const icon=(st)=>{const S=STEPS[st.s];return L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28],html:`<div class="pin${done[st.id]?' done':''}" style="background:${S.c}"><span>${esc(S.n)}</span></div>`})};
+const route=st=>'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+encodeURIComponent(st.q);
+const markers={};
+STORES.forEach(st=>{
+ const m=L.marker(P(st),{icon:icon(st),draggable:false,title:st.name}).addTo(map);
+ m.bindPopup(()=>`<b>${esc(st.name)}</b><br>${esc(STEPS[st.s].t)}<br><span id="pd">${distTxt(st)}</span><br><a href="${route(st)}" target="_blank" rel="noopener">Rota no Google Maps</a>`);
+ m.on('click',()=>select(st.id,false));
+ m.on('dragend',()=>{const ll=m.getLatLng();pos[st.id]=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];LS.set('pos',pos);render()});
+ markers[st.id]=m;
+});
+const line=L.polyline([],{color:'#f26b1d',weight:4,dashArray:'6 8'}).addTo(map);
+let meM=null,acc=null,carM=null;
+function drawCar(){if(carM){map.removeLayer(carM);carM=null}if(car){carM=L.marker(car,{icon:L.divIcon({className:'',iconSize:[90,26],iconAnchor:[45,13],html:'<div class="car">🚗 Meu carro</div>'})}).addTo(map)}}
+drawCar();
+
+function dist(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[1]-a[1]))*Math.cos(r(b[0])),x=Math.cos(r(a[0]))*Math.sin(r(b[0]))-Math.sin(r(a[0]))*Math.cos(r(b[0]))*Math.cos(r(b[1]-a[1]));const d=(Math.atan2(y,x)*180/Math.PI+360)%360;return['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'][Math.round(d/45)%8]}
+function fmt(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'}
+function distTxt(st){return me?`${fmt(dist(me,P(st)))} • ~${Math.max(1,Math.round(dist(me,P(st))/75))} min a pé`:'Ligue o GPS para ver a distância'}
+
+function render(){
+ $('list').innerHTML=ORDER.map(i=>{const S=STEPS[i];
+  const items=STORES.filter(st=>st.s===i);
+  return `<div class="step"><span class="dot" style="background:${S.c}">${esc(S.n)}</span>${esc(S.t)}</div>${S.note?`<div class="note">${esc(S.note)}</div>`:''}`+
+  items.map(st=>`<div class="store${done[st.id]?' done':''}${sel===st.id?' sel':''}" data-id="${st.id}">
+   <input type="checkbox" aria-label="Visitada: ${esc(st.name)}" ${done[st.id]?'checked':''}>
+   <div><div class="nm">${esc(st.name)}</div>${me?`<div class="dist">${fmt(dist(me,P(st)))}</div>`:''}</div>
+   <a class="btn go" href="${route(st)}" target="_blank" rel="noopener">Rota</a></div>`).join('');
+ }).join('');
+ STORES.forEach(st=>markers[st.id].setIcon(icon(st)));
+ updateStatus();
+}
+function updateStatus(){
+ const st=STORES.find(s=>s.id===sel);
+ if(st&&me){line.setLatLngs([me,P(st)]);}else line.setLatLngs([]);
+ if(!me){if(watch==null)return;$('status').innerHTML='<b>Procurando sinal de GPS…</b><br>Se demorar, vá para perto de uma entrada ou janela.';return}
+ const left=STORES.filter(s=>!done[s.id]).length;
+ $('status').innerHTML=st?`<b>${esc(st.name)}</b>: ${fmt(dist(me,P(st)))} a ${bearing(me,P(st))} de você.<br>${left} lojas ainda não visitadas.`:`<b>GPS ligado.</b> Toque numa loja para ver a distância e a direção.<br>${left} lojas ainda não visitadas.`+(car?`<br>Carro a ${fmt(dist(me,car))}.`:'');
+}
+function select(id,fly=true){sel=id;const st=STORES.find(s=>s.id===id);if(fly)map.setView(P(st),Math.max(map.getZoom(),18));markers[id].openPopup();render()}
+
+$('list').addEventListener('click',e=>{
+ const row=e.target.closest('.store');if(!row)return;const id=row.dataset.id;
+ if(e.target.matches('input')){done[id]=e.target.checked;LS.set('done',done);render();return}
+ if(e.target.closest('a'))return;
+ select(id);
+});
+$('gps').addEventListener('click',()=>{
+ if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;me=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri';if(meM){map.removeLayer(meM);map.removeLayer(acc);meM=acc=null}$('status').innerHTML='<b>GPS desligado.</b>';render();return}
+ if(!('geolocation' in navigator)){$('status').innerHTML='<b>Este navegador não oferece GPS.</b><br>Use “Marcar onde estou” e toque no mapa.';return}
+ if(!window.isSecureContext){$('status').innerHTML='<b>O navegador bloqueou o GPS porque a página não foi aberta por um endereço https.</b><br>Abra a página pelo link https (não pelo arquivo baixado), ou use “Marcar onde estou” e toque no mapa.';return}
+ $('gps').textContent='📍 GPS ligado';$('gps').className='on';
+ let first=true;
+ watch=navigator.geolocation.watchPosition(p=>{
+  me=[p.coords.latitude,p.coords.longitude];
+  if(!meM){meM=L.marker(me,{icon:L.divIcon({className:'',iconSize:[18,18],html:'<div class="me"></div>'}),zIndexOffset:1000}).addTo(map);acc=L.circle(me,{radius:p.coords.accuracy,color:'#2b7cff',weight:1,fillOpacity:.1}).addTo(map)}
+  else{meM.setLatLng(me);acc.setLatLng(me).setRadius(p.coords.accuracy)}
+  if(first){first=false;if(dist(me,[26.1525,-80.3195])<3000)map.setView(me,18)}
+  render();
+ },err=>{
+  const msg={1:'Permissão de localização negada. iPhone: Ajustes › Privacidade › Serviços de Localização › Safari › “Durante o uso”. Android: toque no cadeado ao lado do endereço › Permissões › Localização › Permitir. Depois recarregue a página.',2:'Posição indisponível no momento.',3:'O GPS demorou para responder. Tente de novo.'}[err.code]||err.message;
+  $('status').innerHTML='<b>Não foi possível usar o GPS.</b><br>'+esc(msg)+'<br>Enquanto isso, use “Marcar onde estou” e toque no mapa.';
+  navigator.geolocation.clearWatch(watch);watch=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri';
+ },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ updateStatus();
+});
+function setMe(ll){me=ll;if(!meM){meM=L.marker(me,{icon:L.divIcon({className:'',iconSize:[18,18],html:'<div class="me"></div>'}),zIndexOffset:1000}).addTo(map);acc=L.circle(me,{radius:15,color:'#2b7cff',weight:1,fillOpacity:.1}).addTo(map)}else{meM.setLatLng(me);acc.setLatLng(me)}render()}
+$('manual').addEventListener('click',()=>{manual=!manual;$('manual').textContent=manual?'Toque no mapa…':'Marcar onde estou';$('manual').classList.toggle('on',manual);if(manual)$('status').innerHTML='<b>Toque no mapa onde você está</b> (perto de qual loja ou entrada).'});
+map.on('click',e=>{if(!manual)return;manual=false;$('manual').textContent='Marcar onde estou';$('manual').classList.remove('on');if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;$('gps').textContent='📍 Ligar GPS';$('gps').className='pri'}setMe([e.latlng.lat,e.latlng.lng])});
+$('center').addEventListener('click',()=>{if(me)map.setView(me,18);else $('gps').click()});
+$('park').addEventListener('click',()=>{
+ if(!me){$('status').innerHTML='<b>Ligue o GPS primeiro</b> para salvar a posição do carro. Fotografe também o setor e a entrada.';return}
+ car=me.slice();LS.set('car',car);drawCar();$('status').innerHTML='<b>Posição do carro salva.</b> Fotografe o setor e a entrada também.';
+});
+$('near').addEventListener('click',()=>{
+ if(!me){$('status').innerHTML='<b>Ligue o GPS primeiro</b> para achar a loja mais próxima.';return}
+ const c=STORES.filter(s=>!done[s.id]).sort((a,b)=>dist(me,P(a))-dist(me,P(b)))[0];
+ if(c)select(c.id);else $('status').innerHTML='<b>Todas as lojas foram visitadas.</b> Boas compras!';
+});
+$('edit').addEventListener('click',()=>{
+ editing=!editing;document.body.classList.toggle('editing',editing);
+ $('edit').textContent=editing?'Concluir ajuste':'Ajustar alfinetes';
+ Object.values(markers).forEach(m=>editing?m.dragging.enable():m.dragging.disable());
+});
+$('reset').addEventListener('click',()=>{pos={};LS.set('pos',pos);STORES.forEach(st=>markers[st.id].setLatLng(st.p));render()});
+render();
+}
+</script>
+</body>
+</html>
