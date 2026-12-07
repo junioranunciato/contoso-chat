@@ -138,7 +138,8 @@ const STEPS=[
  {n:'🍔',t:'Pausa para almoço',c:'#e08a12',note:'Duas praças: Market (oeste, Entrada 1) e Garden (leste, Entrada 3/4).'},
  {n:'4',t:'Para as meninas • 4 e 6 anos',c:'#d9433a'},
  {n:'5',t:'Roupas',c:'#1d4a9c'},
- {n:'6',t:'Extras — só se houver interesse',c:'#d4a017'}
+ {n:'6',t:'Extras — só se houver interesse',c:'#d4a017'},
+ {n:'R',t:'Ross e lojas grandes fora do prédio',c:'#c2185b',note:'A Ross não aparece no mapa do shopping: fica fora do prédio. Boas para comparar preço de malas e roupas avulsas. Vá de carro e use “Rota”. Endereços de listagens online: confirme antes.'}
 ];
 // x,y = posição na imagem do mapa (largura 1380). null = não aparece no mapa.
 const STORES=[
@@ -149,7 +150,6 @@ const STORES=[
  {id:'disclug',s:0,name:'Discount Luggage Outlet',u:'127',q:'Discount Luggage Outlet Sawgrass Mills',p:[246,258]},
  {id:'kipling',s:0,name:'Kipling',u:'1425',q:'Kipling Sawgrass Mills',p:[932,248]},
  {id:'tumi',s:0,name:'Tumi (premium)',u:'2950',q:'Tumi Outlet Sawgrass Mills',p:[467,738]},
- {id:'ross',s:0,name:'Ross Dress for Less',u:'',q:'Ross Dress for Less near Sawgrass Mills Sunrise FL',p:null},
  {id:'saks',s:1,name:'Saks OFF 5TH',u:'441',q:'Saks OFF 5TH Sawgrass Mills',p:[525,466]},
  {id:'bloom',s:1,name:"Bloomingdale's The Outlet",u:'',q:"Bloomingdale's The Outlet Sawgrass Mills",p:[462,420]},
  {id:'marsh',s:1,name:'Marshalls',u:'',q:'Marshalls Sawgrass Mills',p:[201,189]},
@@ -186,11 +186,15 @@ const STORES=[
  {id:'tommy',s:7,name:'Tommy Hilfiger',u:'1001',q:'Tommy Hilfiger Sawgrass Mills',p:[800,458]},
  {id:'banana',s:7,name:'Banana Republic',u:'453',q:'Banana Republic Factory Store Sawgrass Mills',p:[508,405]},
  {id:'af',s:7,name:'Abercrombie & Fitch',u:'',q:'Abercrombie & Fitch Sawgrass Mills',p:null},
+ {id:'ross1',s:9,name:'Ross • Sunrise (em frente ao shopping)',addr:'12680 W Sunrise Blvd, Sunrise',q:'Ross Dress for Less 12680 W Sunrise Blvd Sunrise FL',p:null},
+ {id:'ross2',s:9,name:'Ross • Plantation',addr:'Jacaranda Plaza, 8319 W Sunrise Blvd, Plantation',q:'Ross Dress for Less 8319 W Sunrise Blvd Plantation FL',p:null},
+ {id:'ross3',s:9,name:'Ross • Davie',addr:'1990 S University Dr, Davie',q:'Ross Dress for Less 1990 S University Dr Davie FL',p:null},
+ {id:'homesense',s:9,name:'HomeSense (perto do shopping)',addr:'vizinha ao shopping • casa e malas',q:'HomeSense Sunrise FL',p:null},
  {id:'coach',s:8,name:'Coach',u:'2530',q:'Coach Outlet Sawgrass Mills',p:[401,489]},
  {id:'mk',s:8,name:'Michael Kors',u:'2696',q:'Michael Kors Outlet Sawgrass Mills',p:[461,658]},
  {id:'ks',s:8,name:'Kate Spade',u:'2640',q:'Kate Spade Outlet Sawgrass Mills',p:[463,604]}
 ];
-const ORDER=[0,1,2,3,4,5,6,7,8];
+const ORDER=[0,1,9,2,3,4,5,6,7,8];
 const INFO=[{id:'cs1',name:'Guest Services CS-1',note:'Perto da Entrada 3, ao lado da Burlington.',p:[912,575]},{id:'cs2',name:'Guest Services CS-2',note:'Perto da Entrada 2 (Bloomingdale\'s).',p:[438,391]}];
 const WC=[[221,231,'perto da Entrada 1 / Marshalls'],[336,240,'Market Food Court'],[692,642,'corredor azul (lojas 600)'],[897,432,'perto da Burlington / The Oasis'],[955,319,'The Oasis, perto do Nordstrom Rack'],[975,696,'Garden Food Court'],[1115,624,'perto da Entrada 4']];
 const ENT=[[150,282,'Entrada 1'],[293,206,'Entrada Food Court'],[408,438,'Entrada 2'],[623,770,'Entrada (Bed Bath)'],[900,712,'Entrada 3'],[1262,652,'Entrada 4'],[1182,792,'Entrada (JCPenney)'],[1092,310,'Entrada Oasis'],[852,274,'Entrada Oasis (oeste)'],[1092,70,'Entrada Oasis (norte)']];
@@ -316,7 +320,7 @@ function render(){
   return `<div class="step"><span class="dot" style="background:${S.c}">${esc(S.n)}</span>${esc(S.t)}</div>${S.note?`<div class="note">${esc(S.note)}</div>`:''}`+
   STORES.filter(st=>st.s===i).map(st=>`<div class="store${done[st.id]?' done':''}${sel===st.id?' sel':''}" data-id="${st.id}">
    <input type="checkbox" aria-label="Visitada: ${esc(st.name)}" ${done[st.id]?'checked':''}>
-   <div><div class="nm">${esc(st.name)}</div><span class="unit">${st.p?(st.u?(/^\d/.test(st.u)?'Loja #':'')+esc(st.u):'no mapa'):'fora do mapa • confirmar no diretório'}</span>${me&&st.p?` <span class="dist">${fmt(dist(me,P(st)))}</span>`:''}</div>
+   <div><div class="nm">${esc(st.name)}</div><span class="unit">${st.p?(st.u?(/^\d/.test(st.u)?'Loja #':'')+esc(st.u):'no mapa'):(st.addr?'Fora do shopping • '+esc(st.addr):'fora do mapa • confirmar no diretório')}</span>${me&&st.p?` <span class="dist">${fmt(dist(me,P(st)))}</span>`:''}</div>
    <a class="btn go" href="${route(st)}" target="_blank" rel="noopener">Rota</a></div>`).join('')}).join('');
  STORES.forEach(st=>markers[st.id]&&markers[st.id].setIcon(pinIcon(st)));
  updateStatus();
